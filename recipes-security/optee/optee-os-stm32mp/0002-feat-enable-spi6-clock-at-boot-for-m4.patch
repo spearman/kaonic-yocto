@@ -1,0 +1,30 @@
+From 6907210eb0d814e6b6ae570ffb7696b2a97ad67e Mon Sep 17 00:00:00 2001
+From: Shane Pearman <dev@native.systems>
+Date: Wed, 11 Nov 2026 22:46:54 +0000
+Subject: [PATCH] feat: enable spi6 clock at boot for the m4
+
+On Kaonic 1S r24 the M4 coprocessor drives the rfa radio on SPI6. SPI6's
+clock gate is in the secure RCC APB5 bank, so the M4 can't set it, and
+Linux no longer requests it because its spi6 node is disabled. Start the
+SCMI clock enabled so OP-TEE turns the gate on at init. It still only
+does so while ETZPC leaves SPI6 non-secure.
+---
+ core/arch/arm/plat-stm32mp1/scmi_server.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/arch/arm/plat-stm32mp1/scmi_server.c b/core/arch/arm/plat-stm32mp1/scmi_server.c
+index 0cff918..4164564 100644
+--- a/core/arch/arm/plat-stm32mp1/scmi_server.c
++++ b/core/arch/arm/plat-stm32mp1/scmi_server.c
+@@ -185,7 +185,7 @@ static struct stm32_scmi_clk stm32_scmi_clock[] = {
+ 			   STM32MP1_ETZPC_RNG1_ID),
+ 	CLOCK_CELL(CK_SCMI_RTC, RTC, "ck_rtc", true),
+ 	CLOCK_CELL(CK_SCMI_RTCAPB, RTCAPB, "rtcapb", true),
+-	CLOCK_CELL_DECPROT(CK_SCMI_SPI6, SPI6_K, "spi6_k", false,
++	CLOCK_CELL_DECPROT(CK_SCMI_SPI6, SPI6_K, "spi6_k", true,
+ 			   STM32MP1_ETZPC_SPI6_ID),
+ 	CLOCK_CELL_DECPROT(CK_SCMI_USART1, USART1_K, "usart1_k", false,
+ 			   STM32MP1_ETZPC_USART1_ID),
+-- 
+2.54.0
+

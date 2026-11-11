@@ -61,6 +61,26 @@
 			reg = <0x38000000 0x10000>;
 			no-map; };
 
+		/* RPMsg with the M4 firmware (kaonic-m4), in MCU SRAM3. 16 buffers
+		 * each way at 512 bytes fill vdev0buffer. */
+		vdev0vring0: vdev0vring0@10040000 {
+			compatible = "shared-dma-pool";
+			reg = <0x10040000 0x1000>;
+			no-map;
+		};
+
+		vdev0vring1: vdev0vring1@10041000 {
+			compatible = "shared-dma-pool";
+			reg = <0x10041000 0x1000>;
+			no-map;
+		};
+
+		vdev0buffer: vdev0buffer@10042000 {
+			compatible = "shared-dma-pool";
+			reg = <0x10042000 0x4000>;
+			no-map;
+		};
+
 		optee@de000000 {
 			reg = <0xde000000 0x2000000>;
 			no-map;
@@ -1228,6 +1248,21 @@
 		 <&scmi_reset RST_SCMI_MCU_HOLD_BOOT>;
 	reset-names = "mcu_rst", "hold_boot";
 	/delete-property/ st,syscfg-holdboot;
+
+	/* kaonic-m4 runs from RETRAM and MCU SRAM1/2 and talks RPMsg over
+	 * IPCC channels 0/1. These override the CubeMX block above, which only
+	 * sets up the shutdown channel. */
+	memory-region = <&retram>, <&mcuram2>, <&vdev0vring0>,
+			<&vdev0vring1>, <&vdev0buffer>;
+	mboxes = <&ipcc 0>, <&ipcc 1>, <&ipcc 2>;
+	mbox-names = "vq0", "vq1", "shutdown";
+};
+
+/* The M4 owns both RF215s: rfb on SPI3, rfa on SPI6 (plus their CS, reset
+ * and IRQ GPIOs), so Linux must not bind spidev to them. SPI6's clock is
+ * left on by OP-TEE for the M4 (see recipes-security/optee). */
+&spi3 {
+	status = "disabled";
 };
 
 &mdma1 {
@@ -1260,6 +1295,7 @@
 &spi6 {
 	clocks = <&scmi_clk CK_SCMI_SPI6>;
 	resets = <&scmi_reset RST_SCMI_SPI6>;
+	status = "disabled";
 };
 
 &usart1 {
