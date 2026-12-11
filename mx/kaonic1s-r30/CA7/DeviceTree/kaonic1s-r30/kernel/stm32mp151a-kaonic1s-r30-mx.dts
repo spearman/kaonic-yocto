@@ -141,7 +141,8 @@
 		regulator-max-microvolt = <5000000>;
 		regulator-always-on;
 		regulator-boot-on;
-		vin-supply = <&vin>;
+		/* The PMIC's SWOUT switch (from its boost) is +5V_USB_OUT. */
+		vin-supply = <&vbus_sw>;
 		gpio = <&gpio_exp1 4 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
 	};
