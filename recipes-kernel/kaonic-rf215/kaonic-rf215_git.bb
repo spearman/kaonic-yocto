@@ -15,7 +15,7 @@ inherit module
 
 PV = "0.1.1+git${SRCPV}"
 SRC_URI = "git://github.com/BeechatNetworkSystemsLtd/kaonic-rf215.git;protocol=https;branch=main"
-SRCREV = "d0ccdccb5c3b08197653c5679367da9a21f8ff5b"
+SRCREV = "f0b95a85a4ca59830317fe40cec16f88ec4d33fb"
 
 SRC_URI += " \
     file://70-kaonic-rf215.rules.in \
