@@ -303,8 +303,16 @@ cd $KAONIC_REPO
 
 git config --global --add safe.directory $KAONIC_REPO
 
-KAONIC_VERSION=$(git describe --tags | cut -d '-' -f1 | sed 's/^v//')
-
+# The image version lives in VERSION at the layer root, not in git tags, so a
+# build from any commit or a dirty tree reports the version it is meant to be.
+KAONIC_VERSION=$(tr -d '[:space:]' < "$KAONIC_REPO/VERSION" 2>/dev/null || true)
+if [[ -z "$KAONIC_VERSION" ]]; then
+    echo "Error: $KAONIC_REPO/VERSION is missing or empty."
+    if [ "$SCRIPT_SOURCED" = true ]; then
+        return 1
+    fi
+    exit 1
+fi
 echo "Kaonic machine: $MACHINE"
 echo "Kaonic version: $KAONIC_VERSION"
 echo "Build directory: $KAONIC_BUILD_DIR"
@@ -461,6 +469,9 @@ IMAGE_FILENAME=${MACHINE}-v${KAONIC_VERSION}-sdcard.raw
 FLASHLAYOUT_RAW=$(basename "${FLASHLAYOUT_TSV%.tsv}.raw")
 
 rm -f "$FLASHLAYOUT_RAW"
+# The A/B layout puts userfs past 8 GB; the raw image must reach it. Sparse,
+# so the file costs what the partitions hold, not what they span.
+export SDCARD_SIZE="${SDCARD_SIZE:-8704}"
 ./scripts/create_sdcard_from_flashlayout.sh "$FLASHLAYOUT_TSV"
 
 mv "$FLASHLAYOUT_RAW" ./${IMAGE_FILENAME}
